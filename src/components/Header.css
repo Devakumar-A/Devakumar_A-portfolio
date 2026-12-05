@@ -33,10 +33,11 @@ html{scroll-behavior:smooth;scroll-padding-top:96px}
 .roll b{display:block;font-weight:inherit;backface-visibility:hidden;white-space:nowrap}
 .roll b:nth-child(1){transform:translateZ(.65em)}
 .roll b:nth-child(2){position:absolute;inset:0;color:#fff;transform:rotateX(-90deg) translateZ(.65em)}
-.nav a[aria-current="true"] .roll b:nth-child(2){color:var(--cyan)}
+.nav a[aria-current="true"] .roll b:nth-child(2),
+.nav a[aria-current="page"] .roll b:nth-child(2){color:var(--cyan)}
 .nav a:hover .roll,.nav a:focus-visible .roll{transform:translateZ(-.65em) rotateX(90deg)}
-.nav a:hover,.nav a[aria-current="true"]{color:#fff}
-.nav a[aria-current="true"]{color:var(--cyan)}
+.nav a:hover,.nav a[aria-current="true"],.nav a[aria-current="page"]{color:#fff}
+.nav a[aria-current="true"],.nav a[aria-current="page"]{color:var(--cyan)}
 .glider{position:absolute;z-index:0;top:0;left:0;height:100%;border-radius:999px;pointer-events:none;opacity:0;
   background:linear-gradient(180deg,rgba(34,211,238,.16),rgba(139,92,246,.10));
   box-shadow:0 0 0 1px rgba(34,211,238,.28) inset,0 8px 24px -10px rgba(34,211,238,.55);
@@ -106,8 +107,10 @@ html{scroll-behavior:smooth;scroll-padding-top:96px}
   opacity:0;transform:rotateX(-75deg) translateY(36px);transform-origin:50% 0;transition:opacity .5s,transform .9s var(--ease),color .3s}
 .sheet nav a::before{content:"";flex:none;width:0;height:10px;border-radius:50%;background:var(--cyan);box-shadow:0 0 14px var(--cyan);transition:width .5s var(--ease),margin .5s var(--ease)}
 .sheet nav a:active{color:var(--cyan)}
-.sheet nav a[aria-current="true"]{color:#fff}
-.sheet nav a[aria-current="true"]::before{width:10px;margin-right:16px}
+.sheet nav a[aria-current="true"],
+.sheet nav a[aria-current="page"]{color:#fff}
+.sheet nav a[aria-current="true"]::before,
+.sheet nav a[aria-current="page"]::before{width:10px;margin-right:16px}
 .menu-open .sheet nav a{opacity:1;transform:none;transition-delay:calc(.14s + var(--i)*.05s),calc(.14s + var(--i)*.05s),0s}
 .sheet-foot{position:relative;display:flex;flex-direction:column;gap:20px;opacity:0;transform:translateY(20px);transition:opacity .5s,transform .8s var(--ease)}
 .menu-open .sheet-foot{opacity:1;transform:none;transition-delay:.62s}

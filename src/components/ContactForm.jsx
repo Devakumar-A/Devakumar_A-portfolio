@@ -1,6 +1,6 @@
-import React, { useState, useRef } from "react";
+import { useState, useRef } from "react";
 
-export function ContactForm() {
+export function ContactForm({ embedded = false }) {
   const formRef = useRef(null);
   const [showSuccess, setShowSuccess] = useState(false);
   const [formData, setFormData] = useState({
@@ -57,10 +57,87 @@ export function ContactForm() {
     });
   };
 
+  const formCard = (
+    <div className={embedded ? "subpage-contact-card" : "contact-right glass"}>
+      <form
+        ref={formRef}
+        id="contact-form"
+        className={embedded ? "subpage-contact-form" : "contact-form"}
+        onSubmit={handleSubmit}
+      >
+        <div className={embedded ? "subpage-field" : undefined}>
+          {embedded && <label htmlFor="cf-name">Name</label>}
+          <input
+            id={embedded ? "cf-name" : undefined}
+            type="text"
+            name="name"
+            placeholder="Your Name"
+            value={formData.name}
+            onChange={handleInputChange}
+            required
+          />
+        </div>
+        <div className={embedded ? "subpage-field" : undefined}>
+          {embedded && <label htmlFor="cf-email">Email</label>}
+          <input
+            id={embedded ? "cf-email" : undefined}
+            type="email"
+            name="email"
+            placeholder="Your Email"
+            value={formData.email}
+            onChange={handleInputChange}
+            required
+          />
+        </div>
+        <div className={embedded ? "subpage-field" : undefined}>
+          {embedded && <label htmlFor="cf-message">Message</label>}
+          <textarea
+            id={embedded ? "cf-message" : undefined}
+            name="message"
+            placeholder="Your Message"
+            rows={embedded ? "5" : "4"}
+            value={formData.message}
+            onChange={handleInputChange}
+            required
+          ></textarea>
+        </div>
+
+        <button
+          type="submit"
+          className={embedded ? "subpage-btn subpage-btn--primary" : "btn primary"}
+          disabled={isSending}
+        >
+          {isSending ? "Sending..." : "Send Message →"}
+        </button>
+      </form>
+
+      {/* Success Overlay Panel */}
+      {showSuccess && (
+        <div className={embedded ? "subpage-contact-success" : "contact-success"} id="contactSuccess" role="status" aria-live="polite">
+          <svg className="success-svg" viewBox="0 0 52 52" aria-hidden="true">
+            <circle className="success-circle" cx="26" cy="26" r="25"></circle>
+            <path className="success-check" d="M14 27 L22 35 L38 18"></path>
+          </svg>
+
+          <h3>Message Sent!</h3>
+          <p>I’ll get back to you shortly.</p>
+        </div>
+      )}
+
+      <div className={embedded ? "subpage-contact-alt" : "contact-alt"}>
+        <span>or reach me directly at </span>
+        <a href="mailto:devak9391@gmail.com">devak9391@gmail.com</a>
+      </div>
+    </div>
+  );
+
+  if (embedded) {
+    return formCard;
+  }
+
   return (
     <section id="contact" className="contact-section">
       <div className="section-container contact-container">
-        
         {/* Left Info Column */}
         <div className="contact-left">
           <h2>Let’s <span className="accent">Connect</span></h2>
@@ -79,62 +156,7 @@ export function ContactForm() {
         </div>
 
         {/* Right Form Card */}
-        <div className="contact-right glass">
-          <form 
-            ref={formRef}
-            id="contact-form" 
-            className="contact-form"
-            onSubmit={handleSubmit}
-          >
-            <input 
-              type="text" 
-              name="name" 
-              placeholder="Your Name" 
-              value={formData.name}
-              onChange={handleInputChange}
-              required 
-            />
-            <input 
-              type="email" 
-              name="email" 
-              placeholder="Your Email" 
-              value={formData.email}
-              onChange={handleInputChange}
-              required 
-            />
-            <textarea 
-              name="message" 
-              placeholder="Your Message" 
-              rows="4" 
-              value={formData.message}
-              onChange={handleInputChange}
-              required
-            ></textarea>
-
-            <button type="submit" className="btn primary" disabled={isSending}>
-              {isSending ? "Sending..." : "Send Message →"}
-            </button>
-          </form>
-
-          {/* Success Overlay Panel */}
-          {showSuccess && (
-            <div className="contact-success" id="contactSuccess">
-              <svg className="success-svg" viewBox="0 0 52 52">
-                <circle className="success-circle" cx="26" cy="26" r="25"></circle>
-                <path className="success-check" d="M14 27 L22 35 L38 18"></path>
-              </svg>
-
-              <h3>Message Sent!</h3>
-              <p>I’ll get back to you shortly.</p>
-            </div>
-          )}
-
-          <div className="contact-alt">
-            <span>or reach me directly</span>
-            <a href="mailto:devakumar.kl.in@gmail.com">devakumar.kl.in@gmail.com</a>
-          </div>
-        </div>
-
+        {formCard}
       </div>
     </section>
   );

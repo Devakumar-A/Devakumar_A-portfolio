@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
+import { SITE_LINKS } from "../data/pageContent";
 import "./Header.css";
 
 const base = import.meta.env.BASE_URL || "/";
@@ -23,11 +25,22 @@ const DEFAULT_SOCIALS = [
 
 /* true only for mouse devices that have not asked for reduced motion */
 function useFinePointer() {
-  const [fine, setFine] = useState(false);
+  const [fine, setFine] = useState(() => {
+    if (typeof window === "undefined") return false;
+    const hover = window.matchMedia("(hover:hover) and (pointer:fine)");
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+    return hover.matches && !calm.matches;
+  });
   useEffect(() => {
     const hover = window.matchMedia("(hover:hover) and (pointer:fine)");
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
-    setFine(hover.matches && !calm.matches);
+    const update = () => setFine(hover.matches && !calm.matches);
+    hover.addEventListener("change", update);
+    calm.addEventListener("change", update);
+    return () => {
+      hover.removeEventListener("change", update);
+      calm.removeEventListener("change", update);
+    };
   }, []);
   return fine;
 }
@@ -39,7 +52,7 @@ const DownloadIcon = () => (
 );
 
 /* Resume button with 3D tilt toward the cursor */
-function Resume({ href, fine }) {
+function Resume({ href, fine, label = "Resume", download = false }) {
   const ref = useRef(null);
   const move = (e) => {
     const el = ref.current;
@@ -60,12 +73,13 @@ function Resume({ href, fine }) {
       ref={ref}
       className="resume"
       href={href}
+      download={download || undefined}
       target="_blank"
       rel="noopener noreferrer"
       onPointerMove={fine ? move : undefined}
       onPointerLeave={fine ? leave : undefined}
     >
-      Resume <DownloadIcon />
+      {label} <DownloadIcon />
     </a>
   );
 }
@@ -77,6 +91,9 @@ export default function Header({
   resumeHref = `${base}assets/resume/Devakumar-A_Resume_Portfolio.pdf`,
   onNavigate,
 }) {
+  const { pathname } = useLocation();
+  const isHome = pathname === "/";
+
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [active, setActive] = useState(links[0].id);
@@ -90,28 +107,44 @@ export default function Header({
   const touchY = useRef(null);
   const fine = useFinePointer();
 
-  const activeIndex = Math.max(0, links.findIndex((l) => l.id === active));
+  const subActiveIndex = SITE_LINKS.findIndex((l) =>
+    l.to === "/" ? pathname === "/" : pathname === l.to || pathname.startsWith(`${l.to}/`)
+  );
+  const homeActiveIndex = Math.max(0, links.findIndex((l) => l.id === active));
+  const activeIndex = isHome ? homeActiveIndex : subActiveIndex;
 
   /* sliding indicator */
   const moveTo = useCallback((i) => {
-    const el = linkEls.current[i];
     const g = gliderRef.current;
-    if (!el || !g) return;
+    if (!g) return;
+    const el = i >= 0 ? linkEls.current[i] : null;
+    if (!el) {
+      g.style.opacity = 0;
+      return;
+    }
     g.style.width = `${el.offsetWidth}px`;
     g.style.transform = `translate3d(${el.offsetLeft}px,0,14px)`;
     g.style.opacity = 1;
   }, []);
 
   useEffect(() => {
-    moveTo(activeIndex);
+    linkEls.current = [];
+  }, [isHome]);
+
+  useEffect(() => {
+    const id = requestAnimationFrame(() => moveTo(activeIndex));
     const refit = () => moveTo(activeIndex);
     window.addEventListener("resize", refit);
     if (document.fonts?.ready) document.fonts.ready.then(refit);
-    return () => window.removeEventListener("resize", refit);
-  }, [activeIndex, moveTo]);
+    return () => {
+      cancelAnimationFrame(id);
+      window.removeEventListener("resize", refit);
+    };
+  }, [activeIndex, isHome, pathname, moveTo]);
 
-  /* scroll-spy */
+  /* scroll-spy on home page only */
   useEffect(() => {
+    if (!isHome) return;
     const io = new IntersectionObserver(
       (entries) => entries.forEach((e) => e.isIntersecting && setActive(e.target.id)),
       { rootMargin: "-45% 0px -50% 0px" }
@@ -121,7 +154,7 @@ export default function Header({
       if (el) io.observe(el);
     });
     return () => io.disconnect();
-  }, [links]);
+  }, [links, isHome]);
 
   /* shrink on scroll + progress ring on the hamburger */
   useEffect(() => {
@@ -134,7 +167,7 @@ export default function Header({
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
-  }, []);
+  }, [pathname]);
 
   /* open / close the mobile menu */
   useEffect(() => {
@@ -150,7 +183,7 @@ export default function Header({
       const r = burger.getBoundingClientRect();
       sheet.style.setProperty("--ox", `${r.left + r.width / 2}px`);
       sheet.style.setProperty("--oy", `${r.top + r.height / 2}px`);
-      void sheet.offsetWidth; // commit the reveal origin before the animation starts
+      void sheet.offsetWidth;
       timer = setTimeout(() => sheet.querySelector("nav a")?.focus({ preventScroll: true }), 350);
     } else if (wasOpen.current) {
       burger.focus({ preventScroll: true });
@@ -232,44 +265,84 @@ export default function Header({
     }
   };
 
+  const resumeLabel = isHome ? "Resume" : "Download résumé";
+
   return (
     <>
       <header className={`site-header${scrolled ? " scrolled" : ""}`}>
         <div className="bar" ref={barRef} onPointerMove={onBarMove} onPointerLeave={onBarLeave}>
-          <a
-            className="brand"
-            href={`#${links[0].id}`}
-            aria-label={`${name} home`}
-            onClick={(e) => handleLinkClick(e, links[0].id)}
-          >
-            <img
-              src={`${base}assets/logo/logo.png`}
-              alt={name}
-              className="brand-logo"
-            />
-          </a>
+          {isHome ? (
+            <a
+              className="brand"
+              href={`#${links[0].id}`}
+              aria-label={`${name} home`}
+              onClick={(e) => handleLinkClick(e, links[0].id)}
+            >
+              <img
+                src={`${base}assets/logo/logo.png`}
+                alt={name}
+                className="brand-logo"
+              />
+            </a>
+          ) : (
+            <Link
+              className="brand"
+              to="/"
+              aria-label={`${name} home`}
+              onClick={() => setOpen(false)}
+            >
+              <img
+                src={`${base}assets/logo/logo.png`}
+                alt={name}
+                className="brand-logo"
+              />
+            </Link>
+          )}
 
           <nav className="nav" aria-label="Primary" onMouseLeave={() => moveTo(activeIndex)}>
             <span className="glider" ref={gliderRef} aria-hidden="true" />
-            {links.map((l, i) => (
-              <a
-                key={l.id}
-                ref={(el) => (linkEls.current[i] = el)}
-                href={`#${l.id}`}
-                aria-current={active === l.id ? "true" : undefined}
-                onMouseEnter={() => moveTo(i)}
-                onFocus={() => moveTo(i)}
-                onClick={(e) => handleLinkClick(e, l.id)}
-              >
-                <span className="roll">
-                  <b>{l.label}</b>
-                  <b aria-hidden="true">{l.label}</b>
-                </span>
-              </a>
-            ))}
+            {isHome
+              ? links.map((l, i) => (
+                  <a
+                    key={l.id}
+                    ref={(el) => (linkEls.current[i] = el)}
+                    href={`#${l.id}`}
+                    aria-current={active === l.id ? "true" : undefined}
+                    onMouseEnter={() => moveTo(i)}
+                    onFocus={() => moveTo(i)}
+                    onClick={(e) => handleLinkClick(e, l.id)}
+                  >
+                    <span className="roll">
+                      <b>{l.label}</b>
+                      <b aria-hidden="true">{l.label}</b>
+                    </span>
+                  </a>
+                ))
+              : SITE_LINKS.map((l, i) => {
+                  const isCurrent =
+                    l.to === "/"
+                      ? pathname === "/"
+                      : pathname === l.to || pathname.startsWith(`${l.to}/`);
+                  return (
+                    <Link
+                      key={l.to}
+                      ref={(el) => (linkEls.current[i] = el)}
+                      to={l.to}
+                      aria-current={isCurrent ? "page" : undefined}
+                      onMouseEnter={() => moveTo(i)}
+                      onFocus={() => moveTo(i)}
+                      onClick={() => setOpen(false)}
+                    >
+                      <span className="roll">
+                        <b>{l.label}</b>
+                        <b aria-hidden="true">{l.label}</b>
+                      </span>
+                    </Link>
+                  );
+                })}
           </nav>
 
-          <Resume href={resumeHref} fine={fine} />
+          <Resume href={resumeHref} fine={fine} label={resumeLabel} download={!isHome} />
 
           <button
             ref={burgerRef}
@@ -317,22 +390,46 @@ export default function Header({
         <span className="orb o2" aria-hidden="true" />
 
         <nav aria-label="Mobile">
-          {links.map((l, i) => (
-            <a
-              key={l.id}
-              href={`#${l.id}`}
-              style={{ "--i": i }}
-              aria-current={active === l.id ? "true" : undefined}
-              onClick={(e) => handleLinkClick(e, l.id)}
-            >
-              {l.label}
-            </a>
-          ))}
+          {isHome
+            ? links.map((l, i) => (
+                <a
+                  key={l.id}
+                  href={`#${l.id}`}
+                  style={{ "--i": i }}
+                  aria-current={active === l.id ? "true" : undefined}
+                  onClick={(e) => handleLinkClick(e, l.id)}
+                >
+                  {l.label}
+                </a>
+              ))
+            : SITE_LINKS.map((l, i) => {
+                const isCurrent =
+                  l.to === "/"
+                    ? pathname === "/"
+                    : pathname === l.to || pathname.startsWith(`${l.to}/`);
+                return (
+                  <Link
+                    key={l.to}
+                    to={l.to}
+                    style={{ "--i": i }}
+                    aria-current={isCurrent ? "page" : undefined}
+                    onClick={() => setOpen(false)}
+                  >
+                    {l.label}
+                  </Link>
+                );
+              })}
         </nav>
 
         <div className="sheet-foot">
-          <a className="resume" href={resumeHref} target="_blank" rel="noopener noreferrer">
-            Resume <DownloadIcon />
+          <a
+            className="resume"
+            href={resumeHref}
+            download={!isHome || undefined}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {resumeLabel} <DownloadIcon />
           </a>
           <div className="social">
             {socials.map((s) => (

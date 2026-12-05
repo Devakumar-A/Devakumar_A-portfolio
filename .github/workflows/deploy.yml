@@ -38,10 +38,10 @@ jobs:
         env:
           GITHUB_REPOSITORY: ${{ github.repository }}
 
-      - name: Prevent Jekyll & setup 404 fallback
+      - name: Prevent Jekyll & preserve SPA 404 redirect
         run: |
           touch dist/.nojekyll
-          cp dist/index.html dist/404.html
+          test -f dist/404.html || cp dist/index.html dist/404.html
 
       # Deployment method 1: Deploy to gh-pages branch (if source is "Deploy from a branch")
       - name: Deploy dist/ to gh-pages branch
